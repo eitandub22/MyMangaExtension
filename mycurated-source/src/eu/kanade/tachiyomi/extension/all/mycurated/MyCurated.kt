@@ -93,7 +93,7 @@ abstract class MyCurated : KeiSource() {
 
         return SMangaUpdate(
             manga = if (fetchDetails) details(manga, site, entry?.thumbnail) else manga,
-            chapters = if (fetchChapters) chapterList(site) else chapters,
+            chapters = if (fetchChapters) chapterList(site, entry?.filter) else chapters,
         )
     }
 
@@ -127,7 +127,13 @@ abstract class MyCurated : KeiSource() {
         }
     }
 
-    private suspend fun chapterList(site: HttpUrl): List<SChapter> {
+    // A single-series site sometimes hosts a second series in the same feed; the manifest's
+    // `filter` keeps only chapters whose title names ours.
+    // ponytail: with GitHub down the filter is unknown, so the other series shows until next update.
+    private suspend fun chapterList(site: HttpUrl, filter: String?): List<SChapter> = siteChapters(site)
+        .filter { filter == null || it.name.contains(filter, ignoreCase = true) }
+
+    private suspend fun siteChapters(site: HttpUrl): List<SChapter> {
         // A Madara entry has to name one series, because the host carries thousands of them; a
         // REST entry names the site root, because the whole feed is the one series. That
         // difference is load-bearing, so it doubles as the dispatch -- and it beats probing,
@@ -185,7 +191,7 @@ abstract class MyCurated : KeiSource() {
                     break
                 }
 
-                val batch = response.parseAs<List<PostDto>>()
+                val batch = response.parseAs<List<PostDto>>(transform = ::stripJunk)
                 addAll(batch)
                 if (batch.size < PER_PAGE) break
                 page++
@@ -239,7 +245,7 @@ abstract class MyCurated : KeiSource() {
             return emptyList()
         }
 
-        val content = response.parseAs<List<PostDto>>().firstOrNull()?.content?.rendered
+        val content = response.parseAs<List<PostDto>>(transform = ::stripJunk).firstOrNull()?.content?.rendered
             ?: return emptyList()
 
         return Jsoup.parseBodyFragment(content, "${chapter.scheme}://${chapter.host}/")
@@ -269,11 +275,14 @@ abstract class MyCurated : KeiSource() {
 
         val type = CUSTOM_TYPES.firstOrNull { type ->
             val response = client.get(restUrl(site, type, "per_page=1"), headers, ensureSuccess = false)
-            response.use { it.isSuccessful && it.body.string().trim() != "[]" }
+            response.use { it.isSuccessful && stripJunk(it.body.string()).trim() != "[]" }
         } ?: POST_TYPE
 
         return type.also { postTypes[site.host] = it }
     }
+
+    // Some hosts print stray text ahead of the JSON (ichithewitch.org: "ichithewitch[...]").
+    private fun stripJunk(body: String): String = body.dropWhile { it != '[' }
 
     private fun restUrl(site: HttpUrl, type: String, query: String) = "${site.scheme}://${site.host}/wp-json/wp/v2/$type?$query"
 
@@ -299,6 +308,7 @@ class Entry(
     val title: String,
     val url: String,
     val thumbnail: String? = null,
+    val filter: String? = null,
 )
 
 @Serializable

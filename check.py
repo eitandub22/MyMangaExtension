@@ -68,10 +68,16 @@ def rest_url(site, post_type, query):
 CUSTOM_TYPES = ("comic", "manga")
 
 
+def strip_junk(body):
+    """Some hosts print stray text ahead of the JSON (ichithewitch.org: "ichithewitch[...]")."""
+    start = body.find("[")
+    return body[start:] if start >= 0 else ""
+
+
 def post_type(site):
     for type_ in CUSTOM_TYPES:
         status, body = get(rest_url(site, type_, "per_page=1"))
-        if status == 200 and body.strip() != "[]":
+        if status == 200 and strip_junk(body).strip() != "[]":
             return type_
     return "posts"
 
@@ -84,7 +90,7 @@ def chapter_list(site, kind):
         )
         if status != 200:
             break
-        batch = json.loads(body)
+        batch = json.loads(strip_junk(body))
         posts += batch
         if len(batch) < PER_PAGE:
             break
@@ -92,9 +98,9 @@ def chapter_list(site, kind):
     return posts
 
 
-def check_rest(site):
+def check_rest(site, keep):
     kind = post_type(site)
-    posts = chapter_list(site, kind)
+    posts = [p for p in chapter_list(site, kind) if keep(html.unescape(p["title"]["rendered"]))]
     assert posts, f"no chapters returned from {site} ({kind})"
     assert_chapters([html.unescape(p["title"]["rendered"]) for p in posts], site)
 
@@ -102,7 +108,7 @@ def check_rest(site):
     slug = posts[0]["slug"]
     status, body = get(rest_url(site, kind, f"slug={slug}&_fields=content"))
     assert status == 200, f"slug lookup failed with HTTP {status}"
-    found = json.loads(body)
+    found = json.loads(strip_junk(body))
     assert found, f"slug '{slug}' returned nothing"
     # Sites differ on quote style, and src can be the first attribute (nothing before it to
     # make [^>]+ match) -- Jsoup in the Kotlin parser cares about neither.
@@ -114,7 +120,7 @@ def check_rest(site):
 
 # --- Madara: the manifest entry is a series URL -------------------------------------------
 
-def check_madara(site):
+def check_madara(site, keep):
     status, body = get(site + "/ajax/chapters/", data=b"")
     assert status == 200, f"ajax/chapters/ returned HTTP {status}"
 
@@ -123,7 +129,9 @@ def check_madara(site):
     for item in re.findall(r"<li[^>]*class=\"wp-manga-chapter.*?</li>", body, re.S):
         link = re.search(r"<a href=\"([^\"]+)\"[^>]*>(.*?)</a>", item, re.S)
         assert link, f"chapter entry with no link: {item[:80]}"
-        chapters.append((html.unescape(re.sub(r"\s+", " ", link.group(2)).strip()), link.group(1)))
+        name = html.unescape(re.sub(r"\s+", " ", link.group(2)).strip())
+        if keep(name):
+            chapters.append((name, link.group(1)))
     assert chapters, "no li.wp-manga-chapter entries in the ajax response"
     assert_chapters([name for name, _ in chapters], site)
 
@@ -140,8 +148,11 @@ def check_madara(site):
 
 def check(entry):
     site = entry["url"].rstrip("/")
+    # Same as chapterList: an optional `filter` drops a second series sharing the feed.
+    wanted = entry.get("filter", "").lower()
+    keep = lambda name: wanted in name.lower()  # noqa: E731
     # Same dispatch as chapterList: a path means one series on a multi-series host.
-    print(check_madara(site) if urlparse(site).path.strip("/") else check_rest(site))
+    print(check_madara(site, keep) if urlparse(site).path.strip("/") else check_rest(site, keep))
 
 
 def main():
