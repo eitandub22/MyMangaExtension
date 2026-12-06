@@ -2,52 +2,90 @@
   {
     "title": "My Bias Gets on the Last Train",
     "url": "https://mybiasgetsonthelasttrain.net",
-    "thumbnail": "https://img.mybiasgetsonthelasttrain.net/uploads/my-bias-gets-on-the-last-train-webtoon.webp"
+    "thumbnail": "https://img.mybiasgetsonthelasttrain.net/uploads/my-bias-gets-on-the-last-train-webtoon.webp",
+    "backup": {
+      "url": "https://mybiasgetsonthelasttrain.com"
+    }
   },
   {
     "title": "Grand Blue",
-    "url": "https://grandbluedreamingmanga.com"
+    "url": "https://grandbluedreamingmanga.com",
+    "backup": {
+      "url": "https://grandbluemangaread.online"
+    }
   },
   {
     "title": "Star-Embracing Swordmaster",
-    "url": "https://www.mangaread.org/manga/star-embracing-swordmaste/"
+    "url": "https://www.mangaread.org/manga/star-embracing-swordmaste/",
+    "backup": {
+      "url": "https://w1.starembracingswordmaster.com"
+    }
   },
   {
     "title": "One Piece",
-    "url": "https://w2.1-piece-mangas.com"
+    "url": "https://w2.1-piece-mangas.com",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/one-piece/"
+    }
   },
   {
     "title": "Dandadan",
     "url": "https://dandadanmanga-online.net",
-    "filter": "Dandadan"
+    "filter": "Dandadan",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/dandadan/"
+    }
   },
   {
     "title": "Choujin X",
-    "url": "https://choujinx.website"
+    "url": "https://choujinx.website",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/choujin-x/"
+    }
   },
   {
     "title": "Ichi the Witch",
     "url": "https://ichithewitch.org",
-    "filter": "Ichi the Witch"
+    "filter": "Ichi the Witch",
+    "backup": {
+      "url": "https://ichithe-witch.com",
+      "filter": "Ichi the Witch"
+    }
   },
   {
     "title": "Sakamoto Days",
-    "url": "https://www.readsakamotoday.com"
+    "url": "https://www.readsakamotoday.com",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/sakamoto-days/"
+    }
   },
   {
     "title": "Kingdom",
-    "url": "https://www.mangaread.org/manga/kingdom/"
+    "url": "https://www.mangaread.org/manga/kingdom/",
+    "backup": {
+      "url": "https://kingdom-read.online"
+    }
   },
   {
     "title": "Kono Oto Tomare!",
-    "url": "https://kono-oto-tomare-manga.online"
+    "url": "https://kono-oto-tomare-manga.online",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/kono-oto-tomare/"
+    }
   },
   {
     "title": "The Fragrant Flower Blooms with Dignity",
-    "url": "https://thefragrantflowerbloomswithdignity.com"
+    "url": "https://thefragrantflowerbloomswithdignity.com",
+    "backup": {
+      "url": "https://www.mangaread.org/manga/kaoru-hana-wa-rin-to-saku/"
+    }
   },
   {
     "title": "Witch Hat Atelier",
-    "url": "https://witchhatateliermanga.com"
+    "url": "https://witchhatateliermanga.com",
+    "backup": {
+      "url": "https://witchhatatelier.com.lv",
+      "filter": "Atelier Chapter "
+    }
   }
 ]

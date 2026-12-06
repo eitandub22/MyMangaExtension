@@ -104,15 +104,19 @@ def check_rest(site, keep):
     assert posts, f"no chapters returned from {site} ({kind})"
     assert_chapters([html.unescape(p["title"]["rendered"]) for p in posts], site)
 
-    # Pages come from a slug lookup, exactly as restImages does.
-    slug = posts[0]["slug"]
-    status, body = get(rest_url(site, kind, f"slug={slug}&_fields=content"))
-    assert status == 200, f"slug lookup failed with HTTP {status}"
-    found = json.loads(strip_junk(body))
-    assert found, f"slug '{slug}' returned nothing"
-    # Sites differ on quote style, and src can be the first attribute (nothing before it to
-    # make [^>]+ match) -- Jsoup in the Kotlin parser cares about neither.
-    images = re.findall(r"<img[^>]*\ssrc=[\"']([^\"']+)[\"']", found[0]["content"]["rendered"])
+    # Pages come from a slug lookup, exactly as restImages does. Sites post an empty or
+    # one-image placeholder ahead of a release, so the newest few get a chance each.
+    for post in posts[:3]:
+        slug = post["slug"]
+        status, body = get(rest_url(site, kind, f"slug={slug}&_fields=content"))
+        assert status == 200, f"slug lookup failed with HTTP {status}"
+        found = json.loads(strip_junk(body))
+        assert found, f"slug '{slug}' returned nothing"
+        # Sites differ on quote style, and src can be the first attribute (nothing before it
+        # to make [^>]+ match) -- Jsoup in the Kotlin parser cares about neither.
+        images = re.findall(r"<img[^>]*\ssrc=[\"']([^\"']+)[\"']", found[0]["content"]["rendered"])
+        if len(images) > 1:
+            break
     assert images, f"no <img src> in chapter '{slug}'"
 
     return f"  shape=rest type={kind} chapters={len(posts)} newest='{slug}' images={len(images)}"
@@ -165,12 +169,16 @@ def main():
     failed = 0
     for entry in entries:
         assert "title" in entry and "url" in entry, f"bad entry: {entry}"
-        print(f"{entry['title']} [{entry['url']}]")
-        try:
-            check(entry)
-        except Exception as exc:
-            print(f"  FAIL: {exc}")
-            failed += 1
+        print(entry["title"])
+        for label, source in (("main", entry), ("backup", entry.get("backup"))):
+            if not source:
+                continue
+            print(f"  {label}: {source['url']}")
+            try:
+                check(source)
+            except Exception as exc:
+                print(f"  FAIL: {exc}")
+                failed += 1
 
     print("FAILED" if failed else "OK")
     return 1 if failed else 0

@@ -89,11 +89,33 @@ abstract class MyCurated : KeiSource() {
         // would never reach it. Re-resolve by title; if GitHub is down, the saved URL still works.
         // ponytail: one manifest fetch per title per update, cache it if libraries get large.
         val entry = runCatching { manifest().firstOrNull { it.title == manga.title } }.getOrNull()
-        val site = (entry?.url ?: manga.url).toHttpUrl()
+            ?: Entry(manga.title, manga.url)
 
+        // A dead or emptied main site hands the whole update to the backup. Chapters then point
+        // at the backup's host until the main one answers again, so reading follows along.
+        return runCatching { update(manga, chapters, entry, entry.thumbnail, fetchDetails, fetchChapters) }
+            .getOrElse { error ->
+                val backup = entry.backup ?: throw error
+                update(manga, chapters, backup, entry.thumbnail, fetchDetails, fetchChapters)
+            }
+    }
+
+    private suspend fun update(
+        manga: SManga,
+        chapters: List<SChapter>,
+        source: Entry,
+        pinned: String?,
+        fetchDetails: Boolean,
+        fetchChapters: Boolean,
+    ): SMangaUpdate {
+        val site = source.url.toHttpUrl()
         return SMangaUpdate(
-            manga = if (fetchDetails) details(manga, site, entry?.thumbnail) else manga,
-            chapters = if (fetchChapters) chapterList(site, entry?.filter) else chapters,
+            manga = if (fetchDetails) details(manga, site, pinned) else manga,
+            chapters = if (fetchChapters) {
+                chapterList(site, source.filter).ifEmpty { throw Exception("No chapters from ${source.url}") }
+            } else {
+                chapters
+            },
         )
     }
 
@@ -305,10 +327,12 @@ abstract class MyCurated : KeiSource() {
 
 @Serializable
 class Entry(
-    val title: String,
+    val title: String = "",
     val url: String,
     val thumbnail: String? = null,
     val filter: String? = null,
+    // Only url and filter are read from a backup.
+    val backup: Entry? = null,
 )
 
 @Serializable
